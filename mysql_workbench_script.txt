@@ -1,0 +1,127 @@
+-- ============================================================================
+-- SQL SCRIPT FOR INSURANCE MANAGEMENT SYSTEM (insurance_management_db)
+-- Designed for MySQL Workbench
+-- ============================================================================
+
+-- 1. Create Database if not exists
+CREATE DATABASE IF NOT EXISTS insurance_management_db;
+USE insurance_management_db;
+
+-- 2. Drop existing tables if they exist to avoid conflict (in correct dependency order)
+DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS claims;
+DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS policies;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS corporate_clients;
+DROP TABLE IF EXISTS individual_clients;
+
+-- 3. Table: individual_clients
+CREATE TABLE individual_clients (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(255) NOT NULL,
+    identification_number VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
+    phone VARCHAR(255) NOT NULL,
+    birth_date DATE NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    occupation VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. Table: corporate_clients
+CREATE TABLE corporate_clients (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_name VARCHAR(255) NOT NULL,
+    tax_id VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
+    phone VARCHAR(255) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    legal_representative_id VARCHAR(255) NOT NULL,
+    industry VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Table: users
+CREATE TABLE users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    related_entity_id VARCHAR(255) NULL,
+    full_name VARCHAR(255) NOT NULL,
+    identification_number VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
+    phone VARCHAR(255) NOT NULL,
+    birth_date DATE NULL,
+    address VARCHAR(255) NOT NULL,
+    role VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    username VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Table: policies
+CREATE TABLE policies (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    policy_number VARCHAR(255) NOT NULL UNIQUE,
+    policy_type VARCHAR(50) NOT NULL,
+    client_id VARCHAR(255) NOT NULL,
+    coverage_amount DECIMAL(19, 4) NOT NULL,
+    premium_amount DECIMAL(19, 4) NOT NULL,
+    currency VARCHAR(3) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    cancellation_date DATE NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Table: payments
+CREATE TABLE payments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    policy_number VARCHAR(255) NOT NULL,
+    amount DECIMAL(19, 4) NOT NULL,
+    currency VARCHAR(3) NOT NULL,
+    created_at DATETIME NOT NULL,
+    processed_at DATETIME NULL,
+    status VARCHAR(50) NOT NULL,
+    creator_user_id BIGINT NULL,
+    approver_user_id BIGINT NULL,
+    CONSTRAINT fk_payments_policy FOREIGN KEY (policy_number) REFERENCES policies(policy_number) ON DELETE CASCADE,
+    CONSTRAINT fk_payments_creator FOREIGN KEY (creator_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_payments_approver FOREIGN KEY (approver_user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Table: claims
+CREATE TABLE claims (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    claim_number VARCHAR(255) NOT NULL UNIQUE,
+    policy_id BIGINT NOT NULL,
+    client_id VARCHAR(255) NOT NULL,
+    claimed_amount DECIMAL(19, 4) NOT NULL,
+    approved_amount DECIMAL(19, 4) NULL,
+    currency VARCHAR(3) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    submitted_at DATETIME NOT NULL,
+    resolved_at DATETIME NULL,
+    description VARCHAR(1000) NULL,
+    auditor_id BIGINT NULL,
+    CONSTRAINT fk_claims_policy FOREIGN KEY (policy_id) REFERENCES policies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_claims_auditor FOREIGN KEY (auditor_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 9. Table: audit_logs
+CREATE TABLE audit_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    operation_type VARCHAR(100) NOT NULL,
+    operation_date_time DATETIME NOT NULL,
+    user_id BIGINT NULL,
+    user_role VARCHAR(100) NULL,
+    affected_product_id VARCHAR(255) NULL,
+    details TEXT NULL,
+    CONSTRAINT fk_audit_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 10. Seed Data for Test Users
+-- All passwords are encrypted with BCrypt (password value: 'password123')
+INSERT INTO users (full_name, identification_number, email, phone, birth_date, address, role, status, username, password_hash)
+VALUES 
+('Internal Auditor User', 'AUD001', 'auditor@insurance.com', '555-0101', '1985-05-15', '123 Audit St', 'INTERNAL_AUDITOR', 'ACTIVE', 'auditor', '$2a$10$8.ZpT35yF1rF92Rk5tJduu7pBw4U2i1oB4P9wM6mSjB3kUe3p.oKy'),
+('Agent Employee User', 'AGE001', 'agent@insurance.com', '555-0102', '1990-08-20', '456 Agency Rd', 'AGENT_EMPLOYEE', 'ACTIVE', 'agent', '$2a$10$8.ZpT35yF1rF92Rk5tJduu7pBw4U2i1oB4P9wM6mSjB3kUe3p.oKy'),
+('Underwriter Employee User', 'UND001', 'underwriter@insurance.com', '555-0103', '1988-11-12', '789 Risk Ave', 'UNDERWRITER_EMPLOYEE', 'ACTIVE', 'underwriter', '$2a$10$8.ZpT35yF1rF92Rk5tJduu7pBw4U2i1oB4P9wM6mSjB3kUe3p.oKy'),
+('Corporate Manager User', 'MGR001', 'manager@insurance.com', '555-0104', '1980-03-30', '101 Corporate Blvd', 'CORPORATE_MANAGER', 'ACTIVE', 'manager', '$2a$10$8.ZpT35yF1rF92Rk5tJduu7pBw4U2i1oB4P9wM6mSjB3kUe3p.oKy');
