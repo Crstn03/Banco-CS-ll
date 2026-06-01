@@ -1,13 +1,11 @@
 package com.insurance.app.application.usecase;
 
-import com.insurance.app.application.dto.request.AuditLogRequest;
 import com.insurance.app.application.dto.request.RegisterCorporateClientRequest;
 import com.insurance.app.application.dto.request.RegisterIndividualClientRequest;
 import com.insurance.app.application.dto.response.CorporateClientResponse;
 import com.insurance.app.application.dto.response.IndividualClientResponse;
 import com.insurance.app.application.dto.response.UserResponse;
 import com.insurance.app.application.port.input.UserInputPort;
-import com.insurance.app.application.port.output.AuditLogOutputPort;
 import com.insurance.app.domain.exception.DuplicateClientException;
 import com.insurance.app.domain.exception.ResourceNotFoundException;
 import com.insurance.app.domain.model.entity.CorporateClient;
@@ -19,12 +17,9 @@ import com.insurance.app.domain.repository.CorporateClientRepository;
 import com.insurance.app.domain.repository.IndividualClientRepository;
 import com.insurance.app.domain.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.Map;
 
 @Service
@@ -35,7 +30,7 @@ public class UserUseCase implements UserInputPort {
     private final IndividualClientRepository individualClientRepository;
     private final CorporateClientRepository corporateClientRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuditLogOutputPort auditLogOutputPort;
+    private final AuditLogHelper auditLogHelper;
 
     @Override
     public IndividualClientResponse registerIndividualClient(RegisterIndividualClientRequest request) {
@@ -80,7 +75,7 @@ public class UserUseCase implements UserInputPort {
 
         User savedUser = userRepository.save(user);
 
-        triggerAuditLog("REGISTER_INDIVIDUAL_CLIENT", savedClient.getId().toString(), Map.of(
+        auditLogHelper.log("REGISTER_INDIVIDUAL_CLIENT", savedClient.getId().toString(), Map.of(
                 "username", savedUser.getUsername(),
                 "clientId", savedClient.getId().toString()
         ));
@@ -128,7 +123,7 @@ public class UserUseCase implements UserInputPort {
 
         User savedUser = userRepository.save(user);
 
-        triggerAuditLog("REGISTER_CORPORATE_CLIENT", savedClient.getId().toString(), Map.of(
+        auditLogHelper.log("REGISTER_CORPORATE_CLIENT", savedClient.getId().toString(), Map.of(
                 "username", savedUser.getUsername(),
                 "clientId", savedClient.getId().toString()
         ));
@@ -185,33 +180,4 @@ public class UserUseCase implements UserInputPort {
                 .build();
     }
 
-    private void triggerAuditLog(String operationType, String affectedProductId, Map<String, Object> details) {
-        Long userId = null;
-        String userRole = null;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()) {
-            Object principal = authentication.getPrincipal();
-            if (principal instanceof String) {
-                userRole = authentication.getAuthorities().toString();
-            } else {
-                try {
-                    java.lang.reflect.Method getUserIdMethod = principal.getClass().getMethod("getUserId");
-                    userId = (Long) getUserIdMethod.invoke(principal);
-                    java.lang.reflect.Method getRoleMethod = principal.getClass().getMethod("getRole");
-                    userRole = (String) getRoleMethod.invoke(principal);
-                } catch (Exception e) {
-                    userRole = authentication.getAuthorities().toString();
-                }
-            }
-        }
-
-        auditLogOutputPort.log(AuditLogRequest.builder()
-                .operationType(operationType)
-                .operationDateTime(LocalDateTime.now())
-                .userId(userId)
-                .userRole(userRole)
-                .affectedProductId(affectedProductId)
-                .details(details)
-                .build());
-    }
 }

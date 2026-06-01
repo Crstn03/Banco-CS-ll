@@ -1,7 +1,6 @@
 package com.insurance.app.application.usecase;
 
 import com.insurance.app.application.dto.request.ApproveClaimRequest;
-import com.insurance.app.application.dto.request.AuditLogRequest;
 import com.insurance.app.application.dto.request.CreateClaimRequest;
 import com.insurance.app.application.dto.response.ClaimResponse;
 import com.insurance.app.application.port.input.ClaimInputPort;
@@ -32,7 +31,7 @@ public class ClaimUseCase implements ClaimInputPort {
     private final ClaimRepository claimRepository;
     private final PolicyRepository policyRepository;
     private final ClaimDomainService claimDomainService;
-    private final AuditLogOutputPort auditLogOutputPort;
+    private final AuditLogHelper auditLogHelper;
 
     @Override
     public ClaimResponse submitClaim(CreateClaimRequest request) {
@@ -58,7 +57,7 @@ public class ClaimUseCase implements ClaimInputPort {
 
         Claim savedClaim = claimRepository.save(claim);
 
-        triggerAuditLog("SUBMIT_CLAIM", savedClaim.getClaimNumber(), Map.of(
+        auditLogHelper.log("SUBMIT_CLAIM", savedClaim.getClaimNumber(), Map.of(
                 "policyId", policy.getId().toString(),
                 "clientId", savedClaim.getClientId(),
                 "claimedAmount", savedClaim.getClaimedAmount().toString()
@@ -94,7 +93,7 @@ public class ClaimUseCase implements ClaimInputPort {
         Claim savedClaim = claimRepository.save(claim);
         policyRepository.save(policy);
 
-        triggerAuditLog("APPROVE_CLAIM", savedClaim.getClaimNumber(), Map.of(
+        auditLogHelper.log("APPROVE_CLAIM", savedClaim.getClaimNumber(), Map.of(
                 "auditorId", auditorId.toString(),
                 "approvedAmount", savedClaim.getApprovedAmount().toString()
         ));
@@ -110,7 +109,7 @@ public class ClaimUseCase implements ClaimInputPort {
         claim.reject(auditorId);
         Claim savedClaim = claimRepository.save(claim);
 
-        triggerAuditLog("REJECT_CLAIM", savedClaim.getClaimNumber(), Map.of(
+        auditLogHelper.log("REJECT_CLAIM", savedClaim.getClaimNumber(), Map.of(
                 "auditorId", auditorId.toString()
         ));
 
@@ -149,33 +148,4 @@ public class ClaimUseCase implements ClaimInputPort {
                 .build();
     }
 
-    private void triggerAuditLog(String operationType, String affectedProductId, Map<String, Object> details) {
-        Long userId = null;
-        String userRole = null;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()) {
-            Object principal = authentication.getPrincipal();
-            if (principal instanceof String) {
-                userRole = authentication.getAuthorities().toString();
-            } else {
-                try {
-                    java.lang.reflect.Method getUserIdMethod = principal.getClass().getMethod("getUserId");
-                    userId = (Long) getUserIdMethod.invoke(principal);
-                    java.lang.reflect.Method getRoleMethod = principal.getClass().getMethod("getRole");
-                    userRole = (String) getRoleMethod.invoke(principal);
-                } catch (Exception e) {
-                    userRole = authentication.getAuthorities().toString();
-                }
-            }
-        }
-
-        auditLogOutputPort.log(AuditLogRequest.builder()
-                .operationType(operationType)
-                .operationDateTime(LocalDateTime.now())
-                .userId(userId)
-                .userRole(userRole)
-                .affectedProductId(affectedProductId)
-                .details(details)
-                .build());
-    }
 }

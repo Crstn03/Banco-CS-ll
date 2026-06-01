@@ -1,6 +1,5 @@
 package com.insurance.app.domain.model.valueobject;
 
-import com.insurance.app.domain.exception.InsufficientCoverageException;
 import java.math.BigDecimal;
 import java.util.Objects;
 
@@ -10,7 +9,7 @@ public final class Money {
 
     public Money(BigDecimal amount, String currency) {
         if (amount == null) {
-            throw new InsufficientCoverageException("Amount cannot be null");
+            throw new IllegalArgumentException("Amount cannot be null");
         }
         if (currency == null || currency.trim().isEmpty()) {
             throw new IllegalArgumentException("Currency cannot be blank");

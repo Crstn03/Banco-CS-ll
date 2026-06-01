@@ -1,6 +1,5 @@
 package com.insurance.app.application.usecase;
 
-import com.insurance.app.application.dto.request.AuditLogRequest;
 import com.insurance.app.application.dto.request.CreatePolicyRequest;
 import com.insurance.app.application.dto.response.PolicyResponse;
 import com.insurance.app.application.port.input.PolicyInputPort;
@@ -11,11 +10,8 @@ import com.insurance.app.domain.model.valueobject.Money;
 import com.insurance.app.domain.model.valueobject.PolicyStatus;
 import com.insurance.app.domain.repository.PolicyRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,7 +22,7 @@ import java.util.stream.Collectors;
 public class PolicyUseCase implements PolicyInputPort {
 
     private final PolicyRepository policyRepository;
-    private final AuditLogOutputPort auditLogOutputPort;
+    private final AuditLogHelper auditLogHelper;
 
     @Override
     public PolicyResponse createPolicy(CreatePolicyRequest request) {
@@ -48,7 +44,7 @@ public class PolicyUseCase implements PolicyInputPort {
 
         Policy savedPolicy = policyRepository.save(policy);
 
-        triggerAuditLog("CREATE_POLICY", savedPolicy.getPolicyNumber(), Map.of(
+        auditLogHelper.log("CREATE_POLICY", savedPolicy.getPolicyNumber(), Map.of(
                 "policyType", savedPolicy.getPolicyType().name(),
                 "clientId", savedPolicy.getClientId(),
                 "coverage", savedPolicy.getCoverageAmount().toString(),
@@ -80,7 +76,7 @@ public class PolicyUseCase implements PolicyInputPort {
         policy.cancel();
         Policy savedPolicy = policyRepository.save(policy);
 
-        triggerAuditLog("CANCEL_POLICY", savedPolicy.getPolicyNumber(), Map.of(
+        auditLogHelper.log("CANCEL_POLICY", savedPolicy.getPolicyNumber(), Map.of(
                 "policyId", savedPolicy.getId().toString(),
                 "cancellationDate", savedPolicy.getCancellationDate().toString()
         ));
@@ -105,38 +101,4 @@ public class PolicyUseCase implements PolicyInputPort {
                 .build();
     }
 
-    private void triggerAuditLog(String operationType, String affectedProductId, Map<String, Object> details) {
-        Long userId = null;
-        String userRole = null;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()) {
-            Object principal = authentication.getPrincipal();
-            // We will safely extract the username as the principal or if it's a string, use it.
-            // If it's a custom details class or mapper, we will retrieve from authentication details.
-            // Let's use custom principal or extract name
-            if (principal instanceof String) {
-                userRole = authentication.getAuthorities().toString();
-            } else {
-                // We'll define a CustomUserDetails structure later or handle class cast
-                try {
-                    // reflection or type check
-                    java.lang.reflect.Method getUserIdMethod = principal.getClass().getMethod("getUserId");
-                    userId = (Long) getUserIdMethod.invoke(principal);
-                    java.lang.reflect.Method getRoleMethod = principal.getClass().getMethod("getRole");
-                    userRole = (String) getRoleMethod.invoke(principal);
-                } catch (Exception e) {
-                    userRole = authentication.getAuthorities().toString();
-                }
-            }
-        }
-
-        auditLogOutputPort.log(AuditLogRequest.builder()
-                .operationType(operationType)
-                .operationDateTime(LocalDateTime.now())
-                .userId(userId)
-                .userRole(userRole)
-                .affectedProductId(affectedProductId)
-                .details(details)
-                .build());
-    }
 }

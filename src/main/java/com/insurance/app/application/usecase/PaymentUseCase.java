@@ -1,6 +1,5 @@
 package com.insurance.app.application.usecase;
 
-import com.insurance.app.application.dto.request.AuditLogRequest;
 import com.insurance.app.application.dto.request.ProcessPaymentRequest;
 import com.insurance.app.application.dto.response.PaymentResponse;
 import com.insurance.app.application.port.input.PaymentInputPort;
@@ -15,8 +14,6 @@ import com.insurance.app.domain.repository.PolicyRepository;
 import com.insurance.app.domain.service.PaymentDomainService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -31,7 +28,7 @@ public class PaymentUseCase implements PaymentInputPort {
     private final PaymentRepository paymentRepository;
     private final PolicyRepository policyRepository;
     private final PaymentDomainService paymentDomainService;
-    private final AuditLogOutputPort auditLogOutputPort;
+    private final AuditLogHelper auditLogHelper;
 
     @Value("${app.claim.expiration.minutes:120}")
     private int expirationMinutes;
@@ -64,7 +61,7 @@ public class PaymentUseCase implements PaymentInputPort {
 
         Payment savedPayment = paymentRepository.save(payment);
 
-        triggerAuditLog("CREATE_PAYMENT", savedPayment.getPolicyNumber(), Map.of(
+        auditLogHelper.log("CREATE_PAYMENT", savedPayment.getPolicyNumber(), Map.of(
                 "paymentId", savedPayment.getId().toString(),
                 "status", savedPayment.getStatus().name(),
                 "amount", savedPayment.getAmount().toString()
@@ -81,7 +78,7 @@ public class PaymentUseCase implements PaymentInputPort {
         payment.process(managerId);
         Payment savedPayment = paymentRepository.save(payment);
 
-        triggerAuditLog("APPROVE_PAYMENT", savedPayment.getPolicyNumber(), Map.of(
+        auditLogHelper.log("APPROVE_PAYMENT", savedPayment.getPolicyNumber(), Map.of(
                 "paymentId", savedPayment.getId().toString(),
                 "approverId", managerId.toString()
         ));
@@ -97,7 +94,7 @@ public class PaymentUseCase implements PaymentInputPort {
         payment.reject(managerId);
         Payment savedPayment = paymentRepository.save(payment);
 
-        triggerAuditLog("REJECT_PAYMENT", savedPayment.getPolicyNumber(), Map.of(
+        auditLogHelper.log("REJECT_PAYMENT", savedPayment.getPolicyNumber(), Map.of(
                 "paymentId", savedPayment.getId().toString(),
                 "approverId", managerId.toString()
         ));
@@ -126,7 +123,7 @@ public class PaymentUseCase implements PaymentInputPort {
             try {
                 payment.expire();
                 paymentRepository.save(payment);
-                triggerAuditLog("EXPIRE_PAYMENT", payment.getPolicyNumber(), Map.of(
+                auditLogHelper.log("EXPIRE_PAYMENT", payment.getPolicyNumber(), Map.of(
                         "paymentId", payment.getId().toString()
                 ));
             } catch (Exception ignored) {
@@ -148,33 +145,4 @@ public class PaymentUseCase implements PaymentInputPort {
                 .build();
     }
 
-    private void triggerAuditLog(String operationType, String affectedProductId, Map<String, Object> details) {
-        Long userId = null;
-        String userRole = null;
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()) {
-            Object principal = authentication.getPrincipal();
-            if (principal instanceof String) {
-                userRole = authentication.getAuthorities().toString();
-            } else {
-                try {
-                    java.lang.reflect.Method getUserIdMethod = principal.getClass().getMethod("getUserId");
-                    userId = (Long) getUserIdMethod.invoke(principal);
-                    java.lang.reflect.Method getRoleMethod = principal.getClass().getMethod("getRole");
-                    userRole = (String) getRoleMethod.invoke(principal);
-                } catch (Exception e) {
-                    userRole = authentication.getAuthorities().toString();
-                }
-            }
-        }
-
-        auditLogOutputPort.log(AuditLogRequest.builder()
-                .operationType(operationType)
-                .operationDateTime(LocalDateTime.now())
-                .userId(userId)
-                .userRole(userRole)
-                .affectedProductId(affectedProductId)
-                .details(details)
-                .build());
-    }
 }
