@@ -1,0 +1,576 @@
+=========================================================
+  PRUEBAS API - INSURANCE MANAGEMENT
+  Base URL: http://localhost:8080
+=========================================================
+
+IMPORTANTE - ORDEN DE EJECUCION:
+  1. Registrar usuarios (sin token)
+  2. Login para obtener token JWT
+  3. Usar el token en el header: Authorization: Bearer <TOKEN>
+  4. Copiar IDs y numeros de las respuestas para los siguientes requests
+
+=========================================================
+SECCION 1 - AUTENTICACION Y USUARIOS
+=========================================================
+
+------------------------------------------------------
+1. REGISTRAR CLIENTE INDIVIDUAL
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/users/register/individual
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "fullName": "Carlos Andres Rincon",
+  "identificationNumber": "1020304050",
+  "email": "carlos.rincon@gmail.com",
+  "phone": "3101234567",
+  "birthDate": "1992-05-14",
+  "address": "Calle 45 # 22-10, Bogota",
+  "occupation": "Ingeniero de Sistemas",
+  "username": "carlos.rincon",
+  "password": "Pass1234!"
+}
+
+Respuesta esperada: 201 Created
+GUARDAR: El campo "id" de la respuesta (ejemplo: 1)
+
+------------------------------------------------------
+2. REGISTRAR CLIENTE CORPORATIVO
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/users/register/corporate
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "companyName": "TechSoluciones SAS",
+  "taxId": "900123456-7",
+  "email": "info@techsoluciones.com",
+  "phone": "6012345678",
+  "address": "Carrera 7 # 71-21, Bogota",
+  "legalRepresentativeId": "79801234",
+  "industry": "Tecnologia",
+  "username": "techsoluciones",
+  "password": "Corp2024!"
+}
+
+Respuesta esperada: 201 Created
+GUARDAR: El campo "id" de la respuesta
+
+------------------------------------------------------
+3. LOGIN - CLIENTE INDIVIDUAL (obtener JWT)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/auth/login
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "username": "carlos.rincon",
+  "password": "Pass1234!"
+}
+
+Respuesta esperada: 200 OK
+GUARDAR: El campo "token" de la respuesta
+USO: Copiar en el header -> Authorization: Bearer <token>
+
+------------------------------------------------------
+4. LOGIN - CLIENTE CORPORATIVO (obtener JWT)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/auth/login
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "username": "techsoluciones",
+  "password": "Corp2024!"
+}
+
+Respuesta esperada: 200 OK
+GUARDAR: El campo "token" de la respuesta
+
+------------------------------------------------------
+5. INSERTAR USUARIO AGENTE EN BASE DE DATOS
+------------------------------------------------------
+NOTA: Los agentes no se registran por API. Insertarlo en MySQL Workbench:
+
+SQL a ejecutar en MySQL Workbench:
+  INSERT INTO users (full_name, identification_number, email, phone, birth_date, address,
+    role, status, username, password_hash, related_entity_id)
+  VALUES (
+    'Ana Lopez Agente', '52301020', 'ana.lopez@seguros.com', '3209876543',
+    '1988-03-22', 'Av. El Dorado # 103-20, Bogota',
+    'AGENT_EMPLOYEE', 'ACTIVE', 'ana.agente',
+    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lh0W',
+    NULL
+  );
+
+Contrasena del agente: Agente123!
+
+------------------------------------------------------
+6. LOGIN - AGENTE (obtener JWT de agente)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/auth/login
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "username": "ana.agente",
+  "password": "Agente123!"
+}
+
+Respuesta esperada: 200 OK
+GUARDAR: El campo "token" -> este token tiene rol AGENT_EMPLOYEE
+
+------------------------------------------------------
+7. INSERTAR USUARIO GERENTE CORPORATIVO
+------------------------------------------------------
+SQL a ejecutar en MySQL Workbench:
+
+  INSERT INTO users (full_name, identification_number, email, phone, birth_date, address,
+    role, status, username, password_hash, related_entity_id)
+  VALUES (
+    'Roberto Gomez Gerente', '10293847', 'roberto.gomez@seguros.com', '3155551234',
+    '1980-11-05', 'Calle 100 # 15-20, Bogota',
+    'CORPORATE_MANAGER', 'ACTIVE', 'roberto.gerente',
+    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lh0W',
+    NULL
+  );
+
+Contrasena del gerente: Agente123!
+
+------------------------------------------------------
+8. LOGIN - GERENTE CORPORATIVO
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/auth/login
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "username": "roberto.gerente",
+  "password": "Agente123!"
+}
+
+GUARDAR: El campo "token" -> este token tiene rol CORPORATE_MANAGER
+
+------------------------------------------------------
+9. INSERTAR USUARIO AUDITOR INTERNO
+------------------------------------------------------
+SQL a ejecutar en MySQL Workbench:
+
+  INSERT INTO users (full_name, identification_number, email, phone, birth_date, address,
+    role, status, username, password_hash, related_entity_id)
+  VALUES (
+    'Maria Torres Auditora', '65432190', 'maria.torres@seguros.com', '3172223344',
+    '1985-07-18', 'Carrera 50 # 30-10, Medellin',
+    'INTERNAL_AUDITOR', 'ACTIVE', 'maria.auditora',
+    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lh0W',
+    NULL
+  );
+
+Contrasena auditora: Agente123!
+
+------------------------------------------------------
+10. LOGIN - AUDITORA INTERNA
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/auth/login
+Auth   : NO REQUIERE TOKEN
+Headers: Content-Type: application/json
+
+Body:
+{
+  "username": "maria.auditora",
+  "password": "Agente123!"
+}
+
+GUARDAR: El campo "token" -> este token tiene rol INTERNAL_AUDITOR
+
+------------------------------------------------------
+11. OBTENER USUARIO POR ID
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/users/1
+Auth   : SI - cualquier token valido
+Headers:
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+(Reemplazar "1" con el id del usuario a consultar)
+
+Respuesta esperada: 200 OK con datos del usuario
+
+
+=========================================================
+SECCION 2 - POLIZAS
+=========================================================
+
+------------------------------------------------------
+12. CREAR POLIZA DE VIDA (cliente individual)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/policies
+Auth   : SI - token AGENTE
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_AGENTE>
+
+Body:
+{
+  "clientId": "1",
+  "policyType": "LIFE",
+  "coverageAmount": 50000000.00,
+  "premiumAmount": 250000.00,
+  "currency": "COP",
+  "startDate": "2026-06-01",
+  "endDate": "2027-06-01"
+}
+
+Respuesta esperada: 201 Created
+GUARDAR: El campo "policyNumber" (ejemplo: POL-A1B2C3D4)
+
+Tipos de poliza validos: LIFE, HEALTH, AUTO, HOME, CORPORATE
+
+------------------------------------------------------
+13. CREAR POLIZA DE SALUD
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/policies
+Auth   : SI - token AGENTE
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_AGENTE>
+
+Body:
+{
+  "clientId": "1",
+  "policyType": "HEALTH",
+  "coverageAmount": 30000000.00,
+  "premiumAmount": 150000.00,
+  "currency": "COP",
+  "startDate": "2026-06-01",
+  "endDate": "2027-06-01"
+}
+
+Respuesta esperada: 201 Created
+GUARDAR: El campo "policyNumber"
+
+------------------------------------------------------
+14. CREAR POLIZA CORPORATIVA
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/policies
+Auth   : SI - token AGENTE
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_AGENTE>
+
+Body:
+{
+  "clientId": "2",
+  "policyType": "CORPORATE",
+  "coverageAmount": 500000000.00,
+  "premiumAmount": 2500000.00,
+  "currency": "COP",
+  "startDate": "2026-06-01",
+  "endDate": "2028-06-01"
+}
+
+Respuesta esperada: 201 Created
+
+------------------------------------------------------
+15. CONSULTAR POLIZA POR NUMERO
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/policies/number/POL-A1B2C3D4
+Auth   : SI - cualquier token valido
+Headers:
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+(Reemplazar POL-A1B2C3D4 con el policyNumber real)
+
+Respuesta esperada: 200 OK con datos de la poliza
+
+------------------------------------------------------
+16. CONSULTAR POLIZAS DE UN CLIENTE
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/policies/client/1
+Auth   : SI - cualquier token valido
+Headers:
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+(Reemplazar "1" con el clientId real)
+
+Respuesta esperada: 200 OK con lista de polizas
+
+
+=========================================================
+SECCION 3 - PAGOS
+=========================================================
+
+------------------------------------------------------
+17. CREAR PAGO PEQUENO (se procesa automaticamente)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/payments
+Auth   : SI - token CLIENTE INDIVIDUAL
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+Body:
+{
+  "policyNumber": "POL-A1B2C3D4",
+  "amount": 250000.00,
+  "currency": "COP"
+}
+
+Respuesta esperada: 201 Created con status "PROCESSED"
+NOTA: Montos <= 5,000,000 se procesan automaticamente
+
+------------------------------------------------------
+18. CREAR PAGO GRANDE (requiere aprobacion del gerente)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/payments
+Auth   : SI - token CLIENTE INDIVIDUAL
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+Body:
+{
+  "policyNumber": "POL-A1B2C3D4",
+  "amount": 8000000.00,
+  "currency": "COP"
+}
+
+Respuesta esperada: 201 Created con status "PENDING_APPROVAL"
+GUARDAR: El campo "id" del pago (ejemplo: 2)
+NOTA: Montos > 5,000,000 quedan en PENDING_APPROVAL
+
+------------------------------------------------------
+19. CONSULTAR PAGOS PENDIENTES
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/payments/pending
+Auth   : SI - token GERENTE o AUDITOR
+Headers:
+  Authorization: Bearer <TOKEN_GERENTE>
+
+Respuesta esperada: 200 OK con lista de pagos pendientes
+
+------------------------------------------------------
+20. APROBAR PAGO
+------------------------------------------------------
+Metodo : PUT
+URL    : http://localhost:8080/api/payments/2/approve
+Auth   : SI - token GERENTE (CORPORATE_MANAGER)
+Headers:
+  Authorization: Bearer <TOKEN_GERENTE>
+
+(Reemplazar "2" con el id del pago a aprobar)
+Body: NO REQUIERE BODY
+
+Respuesta esperada: 200 OK con status "PROCESSED"
+
+------------------------------------------------------
+21. RECHAZAR PAGO
+------------------------------------------------------
+Metodo : PUT
+URL    : http://localhost:8080/api/payments/2/reject
+Auth   : SI - token GERENTE (CORPORATE_MANAGER)
+Headers:
+  Authorization: Bearer <TOKEN_GERENTE>
+
+(Reemplazar "2" con el id del pago a rechazar)
+Body: NO REQUIERE BODY
+
+Respuesta esperada: 200 OK con status "REJECTED"
+
+------------------------------------------------------
+22. CONSULTAR PAGO POR ID
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/payments/1
+Auth   : SI - cualquier token valido
+Headers:
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+Respuesta esperada: 200 OK con datos del pago
+
+
+=========================================================
+SECCION 4 - RECLAMOS (CLAIMS)
+=========================================================
+
+------------------------------------------------------
+23. PRESENTAR RECLAMO
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/claims
+Auth   : SI - token CLIENTE
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+Body:
+{
+  "policyNumber": "POL-A1B2C3D4",
+  "clientId": "1",
+  "claimedAmount": 15000000.00,
+  "currency": "COP",
+  "description": "Accidente de transito ocurrido el 28 de mayo de 2026 en la Autopista Norte km 12. Danos en vehiculo y gastos medicos."
+}
+
+Respuesta esperada: 201 Created con status "SUBMITTED"
+GUARDAR: El campo "id" del reclamo (ejemplo: 1)
+
+------------------------------------------------------
+24. PRESENTAR SEGUNDO RECLAMO (monto menor)
+------------------------------------------------------
+Metodo : POST
+URL    : http://localhost:8080/api/claims
+Auth   : SI - token CLIENTE
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+Body:
+{
+  "policyNumber": "POL-A1B2C3D4",
+  "clientId": "1",
+  "claimedAmount": 3500000.00,
+  "currency": "COP",
+  "description": "Hospitalizacion de emergencia por apendicitis. Incluye cirugia, medicamentos y 3 dias de hospitalizacion."
+}
+
+Respuesta esperada: 201 Created con status "SUBMITTED"
+GUARDAR: El campo "id" (ejemplo: 2)
+
+------------------------------------------------------
+25. CONSULTAR RECLAMO POR ID
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/claims/1
+Auth   : SI - cualquier token valido
+Headers:
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+(Reemplazar "1" con el id del reclamo)
+
+Respuesta esperada: 200 OK con datos del reclamo
+
+------------------------------------------------------
+26. CONSULTAR RECLAMOS DE UN CLIENTE
+------------------------------------------------------
+Metodo : GET
+URL    : http://localhost:8080/api/claims/client/1
+Auth   : SI - cualquier token valido
+Headers:
+  Authorization: Bearer <TOKEN_CLIENTE>
+
+(Reemplazar "1" con el clientId)
+
+Respuesta esperada: 200 OK con lista de reclamos
+
+------------------------------------------------------
+27. PONER RECLAMO EN REVISION
+------------------------------------------------------
+Metodo : PUT
+URL    : http://localhost:8080/api/claims/1/review
+Auth   : SI - token AUDITORA (INTERNAL_AUDITOR)
+Headers:
+  Authorization: Bearer <TOKEN_AUDITORA>
+
+(Reemplazar "1" con el id del reclamo)
+Body: NO REQUIERE BODY
+
+Respuesta esperada: 200 OK con status "UNDER_REVIEW"
+
+------------------------------------------------------
+28. APROBAR RECLAMO
+------------------------------------------------------
+Metodo : PUT
+URL    : http://localhost:8080/api/claims/1/approve
+Auth   : SI - token AUDITORA (INTERNAL_AUDITOR)
+Headers:
+  Content-Type: application/json
+  Authorization: Bearer <TOKEN_AUDITORA>
+
+(Reemplazar "1" con el id del reclamo)
+
+Body:
+{
+  "approvedAmount": 12000000.00,
+  "currency": "COP"
+}
+
+Respuesta esperada: 200 OK con status "APPROVED"
+NOTA: El monto aprobado no puede superar la cobertura disponible de la poliza
+
+------------------------------------------------------
+29. RECHAZAR RECLAMO
+------------------------------------------------------
+Metodo : PUT
+URL    : http://localhost:8080/api/claims/2/reject
+Auth   : SI - token AUDITORA (INTERNAL_AUDITOR)
+Headers:
+  Authorization: Bearer <TOKEN_AUDITORA>
+
+(Reemplazar "2" con el id del reclamo a rechazar)
+Body: NO REQUIERE BODY
+
+Respuesta esperada: 200 OK con status "REJECTED"
+
+
+=========================================================
+RESUMEN DE ROLES Y PERMISOS
+=========================================================
+
+RUTA                                    | ROLES PERMITIDOS
+----------------------------------------|-------------------------------
+POST /api/auth/login                    | Publico (sin token)
+POST /api/users/register/individual     | Publico (sin token)
+POST /api/users/register/corporate      | Publico (sin token)
+GET  /api/users/{id}                    | Todos los roles autenticados
+POST /api/policies                      | AGENT_EMPLOYEE, UNDERWRITER_EMPLOYEE
+GET  /api/policies/number/{num}         | Todos los roles autenticados
+GET  /api/policies/client/{id}          | Todos los roles autenticados
+PUT  /api/policies/{id}/cancel          | UNDERWRITER_EMPLOYEE, INTERNAL_AUDITOR
+POST /api/payments                      | INDIVIDUAL_CLIENT, CORPORATE_EMPLOYEE, CORPORATE_MANAGER
+GET  /api/payments/{id}                 | INDIVIDUAL_CLIENT, CORPORATE_EMPLOYEE, CORPORATE_MANAGER, INTERNAL_AUDITOR
+GET  /api/payments/pending              | CORPORATE_MANAGER, INTERNAL_AUDITOR
+PUT  /api/payments/{id}/approve         | CORPORATE_MANAGER
+PUT  /api/payments/{id}/reject          | CORPORATE_MANAGER
+POST /api/claims                        | INDIVIDUAL_CLIENT, CORPORATE_CLIENT, AGENT_EMPLOYEE
+GET  /api/claims/{id}                   | INDIVIDUAL_CLIENT, CORPORATE_CLIENT, AGENT_EMPLOYEE, INTERNAL_AUDITOR
+GET  /api/claims/client/{id}            | INDIVIDUAL_CLIENT, CORPORATE_CLIENT, AGENT_EMPLOYEE, INTERNAL_AUDITOR
+PUT  /api/claims/{id}/review            | INTERNAL_AUDITOR
+PUT  /api/claims/{id}/approve           | INTERNAL_AUDITOR
+PUT  /api/claims/{id}/reject            | INTERNAL_AUDITOR
+
+
+=========================================================
+VALORES VALIDOS PARA LOS CAMPOS
+=========================================================
+
+policyType : LIFE | HEALTH | AUTO | HOME | CORPORATE
+currency   : COP | USD | EUR
+status pago: PENDING_APPROVAL | PROCESSED | REJECTED | EXPIRED
+status reclamo: SUBMITTED | UNDER_REVIEW | APPROVED | REJECTED | PAID
+
+=========================================================
+FIN DEL ARCHIVO DE PRUEBAS
+=========================================================
